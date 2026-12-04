@@ -1,0 +1,21 @@
+ဖုန်းတစ်လုံးတည်းဖြင့် APK ထုတ်ရန် လမ်းညွှန်
+
+ဒီ Project ZIP ထဲတွင် GitHub Actions Cloud Build workflow ထည့်ထားသည်။
+Android Studio သို့မဟုတ် ကွန်ပျူတာမလိုပါ။ Android ဖုန်း Browser ဖြင့် လုပ်နိုင်သည်။
+
+အဆင့်များ
+၁။ ZIP ဖိုင်ကို ဖုန်းထဲ Download လုပ်ပြီး Extract လုပ်ပါ။
+၂။ GitHub account မရှိသေးပါက github.com တွင် အခမဲ့ account ဖွင့်ပါ။
+၃။ GitHub တွင် New repository ကိုဖန်တီးပါ။ ဥပမာ aung-htike-recap-ai ဟုနာမည်ပေးပါ။ Public သို့မဟုတ် Private ရွေးနိုင်သည်။
+၄။ Repository ထဲတွင် Add file > Upload files ကိုနှိပ်ပါ။
+၅။ Extract လုပ်ထားသော Project folder ထဲက ဖိုင်/ဖိုလ်ဒါအားလုံးကို upload လုပ်ပါ။ .github ဖိုလ်ဒါနှင့် ၎င်းအတွင်း workflow ဖိုင်ပါရမည်။
+၆။ Commit changes ကိုနှိပ်ပါ။
+၇။ Repository ရှိ Actions tab ကိုဖွင့်ပါ။ "Build Android APK" workflow ကိုရွေးပြီး Run workflow ကိုနှိပ်ပါ။ Push တင်ပြီးသားဆိုရင်လည်း အလိုအလျောက် စတင်နိုင်သည်။
+၈။ Build အောင်မြင်သွားလျှင် အဲဒီ run စာမျက်နှာအောက်ဆုံး Artifacts မှ AUNG-HTIKE-RECAP-AI-debug-apk ကို Download လုပ်ပါ။
+၉။ ZIP ကို Extract လုပ်ပြီး app-debug.apk ကိုနှိပ်၍ Install လုပ်ပါ။ Android က ခွင့်ပြုချက်တောင်းလျှင် ယုံကြည်ရသော ကိုယ်ပိုင် build ဖြစ်ကြောင်း စစ်ဆေးပြီးမှ ခွင့်ပြုပါ။
+
+မှတ်ချက်များ
+- ဒီနည်းသည် GitHub ၏ cloud runner ပေါ်တွင် debug APK ကို compile လုပ်ပေးခြင်းဖြစ်သည်။ ဒီ ZIP ကိုယ်တိုင် APK မဟုတ်သေးပါ။
+- ပထမဆုံး build လုပ်ချိန်တွင် အင်တာနက်လိုပြီး မိနစ်အနည်းငယ်ကြာနိုင်သည်။
+- GitHub repository ထဲ API Key မတင်ပါနှင့်။ App ထဲ Settings မှာ ကိုယ်ပိုင် API Key ကိုသာ ထည့်ပါ။
+- ဒီအဆင့်သည် install လုပ်နိုင်သော prototype APK ကို ထုတ်ပေးရန်ဖြစ်သည်။ အပြည့်အဝ video processing၊ သီးသန့် Burmese AI voice export၊ character dubbing များသည် နောက်ထပ် development လိုအပ်နေသေးသည်။
