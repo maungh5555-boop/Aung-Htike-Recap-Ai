@@ -559,8 +559,14 @@ async function generateVoice() {
                     contents: [{
                         parts: [{
                             text:
-                                "Read the following Burmese text exactly. " +
-                                styles[style] + "\n\n" + text
+                                "Read the following Burmese text exactly. " +text:
+    "သင်သည် မြန်မာဘာသာစကားဖြင့်သာ ပြောသော ဇာတ်ကြောင်းပြောသူဖြစ်သည်။ " +
+    "အင်္ဂလိပ်စကား လုံးဝမပြောပါနှင့်။ " +
+    "Hello, Hi, Okay စသော မိတ်ဆက်စကားများ မထည့်ပါနှင့်။ " +
+    "အပိုစကား၊ နှုတ်ဆက်စကား မပြောပါနှင့်။ " +
+    "ပေးထားသော မြန်မာစာ၏ ပထမဆုံးစကားလုံးမှ ချက်ချင်းစတင်ဖတ်ပါ။ " +
+    "စာသားကို မပြောင်းလဲဘဲ အဆုံးအထိ ဖတ်ပါ။ " +
+    styles[style] + "\n\n" + text+ "\n\n" + text
                         }]
                     }],
                     generationConfig: {
