@@ -153,10 +153,18 @@ placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လ�
 
 <label>အသံရွေးချယ်ပါ</label>
 <select id="voiceSelect">
+    <option value="Charon">သီဟ - ယောက်ျားသံ</option>
+    <option value="Aoede">နီလာ - မိန်းကလေးသံ</option>
     <option value="Puck">အသံ A - Puck</option>
     <option value="Kore">အသံ B - Kore</option>
 </select>
 
+<label>အသံ Speed</label>
+<select id="voiceSpeed">
+    <option value="slow">နှေးနှေး - 0.8x</option>
+    <option value="normal" selected>ပုံမှန် - 1.0x</option>
+    <option value="fast">မြန်မြန် - 1.2x</option>
+</select>
 <label>အသံပုံစံ</label>
 <select id="voiceStyle">
     <option value="natural">သဘာဝကျသော ဇာတ်ကြောင်းပြောသံ</option>
@@ -523,6 +531,8 @@ async function generateVoice() {
     const key = document.getElementById("api").value.trim();
     const text = document.getElementById("result").value.trim();
     const voice = document.getElementById("voiceSelect").value;
+const style = document.getElementById("voiceStyle").value;
+const speed = document.getElementById("voiceSpeed").value;
     const style = document.getElementById("voiceStyle").value;
 
     const btn = document.getElementById("voiceBtn");
@@ -555,23 +565,29 @@ async function generateVoice() {
         };
 
         const voicePrompt = `
+const speedInstructions = {
+    slow: "စကားလုံးတိုင်းကို ဖြည်းဖြည်းနှင့် ရှင်းလင်းစွာ ဖတ်ပါ။",
+    normal: "ပုံမှန်သဘာဝကျသော အမြန်နှုန်းဖြင့် ဖတ်ပါ။",
+    fast: "စကားလုံးများကို ပိုမိုမြန်ဆန်စွာ ဖတ်ပါ။"
+};
+
+const voicePrompt = `
 သင်သည် မြန်မာဘာသာစကားဖြင့်သာ ပြောဆိုသော ဇာတ်ကြောင်းပြောသူဖြစ်သည်။
 
 အောက်တွင် ပေးထားသော စာသားကိုသာ အသံထွက်ဖတ်ပါ။
 
-အရေးကြီးသော စည်းကမ်းများ။
 - မြန်မာဘာသာဖြင့်သာ ပြောပါ။
-- အင်္ဂလိပ်ဘာသာဖြင့် မပြောပါနှင့်။
-- Hello, Hi, Okay စသော စကားများ မထည့်ပါနှင့်။
-- မိတ်ဆက်စကား၊ နှုတ်ဆက်စကား မပြောပါနှင့်။
-- ပေးထားသောစာသား၏ ပထမဆုံးစကားလုံးမှ ချက်ချင်းစတင်ဖတ်ပါ။
-- ပေးထားသောစာသားပြင်ပမှ အပိုစကား မထည့်ပါနှင့်။
-- စာသားကို မချန်ဘဲ အဆုံးအထိ ဖတ်ပါ။
-- စာသားကို အဓိပ္ပာယ်မပြောင်းဘဲ ဖတ်ပါ။
+- အင်္ဂလိပ်စကား မထည့်ပါနှင့်။
+- မိတ်ဆက်စကား မပြောပါနှင့်။
+- ပေးထားသောစာသားမှ ချက်ချင်းစတင်ဖတ်ပါ။
+- အပိုစကား မထည့်ပါနှင့်။
+- စာသားကို အဆုံးအထိ ဖတ်ပါ။
 
 အသံပုံစံ - ${styles[style]}
 
-ဖတ်ရန်စာသားမှာ အောက်ပါအတိုင်းဖြစ်သည်။
+အသံအမြန်နှုန်း - ${speedInstructions[speed]}
+
+ဖတ်ရန်စာသား -
 
 ${text}
 `;
