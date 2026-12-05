@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1057258512397",
+    "project_id": "aung-htike-recap-ai",
+    "storage_bucket": "aung-htike-recap-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1057258512397:android:c9f5d4a5c2836cb434b544",
+        "android_client_info": {
+          "package_name": "com.aunghtike.recapai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAax-Wl2JZC5HYWvPwdfv29imIjWLewXgw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
