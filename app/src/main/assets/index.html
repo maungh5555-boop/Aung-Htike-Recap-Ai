@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="my">
 <head>
@@ -6,43 +7,78 @@
 <title>AUNG HTIKE RECAP AI</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
     margin: 0;
-    padding: 20px;
+    padding: 16px;
     background: #111126;
     color: white;
     font-family: sans-serif;
 }
+
 h1 {
     color: #bd8cff;
     text-align: center;
 }
+
 .box {
     background: #242442;
-    padding: 18px;
+    padding: 16px;
     border-radius: 15px;
-    margin-top: 20px;
+    margin-top: 18px;
 }
-input, textarea, button {
+
+input, textarea, button, select {
     width: 100%;
-    box-sizing: border-box;
     padding: 13px;
     margin-top: 10px;
     border-radius: 9px;
     border: none;
     font-size: 15px;
 }
+
 textarea {
     height: 180px;
+    background: #f5f5f5;
+    color: #111;
 }
+
 button {
     background: #914dff;
     color: white;
     font-weight: bold;
 }
+
+button:disabled {
+    opacity: .5;
+}
+
+video {
+    width: 100%;
+    margin-top: 12px;
+    border-radius: 10px;
+    display: none;
+    background: black;
+}
+
+.info {
+    color: #b9b9d5;
+    font-size: 14px;
+}
+
 #status {
     color: #9ee7ad;
+    overflow-wrap: anywhere;
 }
+
+.mode {
+    padding: 12px;
+    background: #343456;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
 </style>
 </head>
 
@@ -53,45 +89,144 @@ button {
 
 <div class="box">
 <h3>Gemini API Key</h3>
-<input id="api" type="password" placeholder="API Key ထည့်ပါ">
+<input id="api" type="password"
+placeholder="Gemini API Key ထည့်ပါ">
 
-<h3>Movie ဇာတ်ကြောင်း</h3>
-<textarea id="story" placeholder="Movie ဇာတ်ကြောင်း သို့မဟုတ် Transcript ထည့်ပါ"></textarea>
+<h3>Video Upload</h3>
+<input id="videoFile" type="file" accept="video/*">
 
-<button onclick="generate()">မြန်မာ Recap ထုတ်မယ်</button>
+<video id="preview" controls></video>
+<p id="videoInfo" class="info">
+Video မရွေးရသေးပါ။
+</p>
+
+<h3>Processing Mode</h3>
+
+<div class="mode">
+<label>
+<input type="radio" name="mode"
+value="auto" checked style="width:auto">
+One-Click Auto
+</label>
+<p class="info">အဆင့်ဆင့် အလိုအလျောက် ဆက်လုပ်ရန်</p>
+</div>
+
+<div class="mode">
+<label>
+<input type="radio" name="mode"
+value="review" style="width:auto">
+Script Review
+</label>
+<p class="info">Script ကို စစ်ဆေးပြီးမှ ဆက်လုပ်ရန်</p>
+</div>
+
+<h3>Movie ဇာတ်ကြောင်း / Transcript</h3>
+<textarea id="story"
+placeholder="Movie ဇာတ်ကြောင်း သို့မဟုတ် Transcript ထည့်ပါ"></textarea>
+
+<button id="generateBtn" onclick="generate()">
+မြန်မာ Recap ထုတ်မယ်
+</button>
 
 <p id="status"></p>
 
 <h3>Recap Script</h3>
-<textarea id="result" placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လာပါမယ်"></textarea>
+<textarea id="result"
+placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လာပါမယ်"></textarea>
 
 <button onclick="copyText()">စာသား Copy ကူးမယ်</button>
+
 </div>
 
 <script>
+
+const videoInput = document.getElementById("videoFile");
+const preview = document.getElementById("preview");
+const videoInfo = document.getElementById("videoInfo");
+
+let selectedVideoURL = null;
+
+videoInput.addEventListener("change", function() {
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    if (selectedVideoURL) {
+        URL.revokeObjectURL(selectedVideoURL);
+    }
+
+    selectedVideoURL = URL.createObjectURL(file);
+    preview.src = selectedVideoURL;
+    preview.style.display = "block";
+
+    preview.onloadedmetadata = function() {
+
+        const duration = Math.floor(preview.duration);
+        const minutes = Math.floor(duration / 60);
+        const seconds = duration % 60;
+
+        videoInfo.innerText =
+            "ဖိုင်: " + file.name +
+            "\nအရွယ်အစား: " +
+            (file.size / 1024 / 1024).toFixed(2) + " MB" +
+            "\nကြာချိန်: " + minutes + " မိနစ် " +
+            seconds + " စက္ကန့်" +
+            "\nResolution: " +
+            preview.videoWidth + " × " +
+            preview.videoHeight;
+    };
+
+    preview.onerror = function() {
+        videoInfo.innerText =
+            "ဒီ Video ကို Preview မပြနိုင်ပါ။";
+    };
+
+});
+
 async function generate() {
+
     const key = document.getElementById("api").value.trim();
     const story = document.getElementById("story").value.trim();
     const status = document.getElementById("status");
+    const result = document.getElementById("result");
+    const button = document.getElementById("generateBtn");
 
     if (!key || !story) {
-        status.innerText = "API Key နဲ့ ဇာတ်ကြောင်း ထည့်ပေးပါ။";
+        status.innerText =
+            "API Key နဲ့ ဇာတ်ကြောင်း ထည့်ပေးပါ။";
         return;
     }
 
-    status.innerText = "AI က စာရေးပေးနေပါတယ်...";
+    const mode = document.querySelector(
+        'input[name="mode"]:checked'
+    ).value;
+
+    button.disabled = true;
+    status.innerText = "AI က Recap ရေးပေးနေပါတယ်...";
 
     try {
+
+        const prompt =
+        "သင်ဟာ မြန်မာ Movie Recap Narrator ဖြစ်ပါတယ်။ " +
+        "ပေးထားတဲ့ဇာတ်ကြောင်းကို သဘာဝကျတဲ့ စကားပြောမြန်မာဟန်နဲ့ " +
+        "အစ၊ အလယ်၊ အဆုံး ပြည့်စုံအောင် ပြန်ရေးပါ။ " +
+        "ဇာတ်ကောင်အမည်၊ ဖြစ်ရပ်အစဉ်နဲ့ ဇာတ်သိမ်းကို မပြောင်းပါနဲ့။ " +
+        "မူရင်းဇာတ်ကားထဲက စကားပြောတွေကို တစ်ကြောင်းချင်း " +
+        "ကူးမရေးဘဲ ကိုယ်ပိုင်ဇာတ်ကြောင်းပြောဟန်နဲ့ ရေးပါ။\n\n" +
+        story;
+
         const response = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + encodeURIComponent(key),
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
+          encodeURIComponent(key),
           {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
               contents: [{
-                parts: [{
-                  text: "အောက်ပါဇာတ်ကြောင်းကို သဘာဝကျပြီး စိတ်ဝင်စားဖွယ် မြန်မာ Movie Recap Narration အဖြစ် ပြန်ရေးပေးပါ။\n\n" + story
-                }]
+                parts: [{ text: prompt }]
               }]
             })
           }
@@ -100,25 +235,53 @@ async function generate() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error?.message || "API Error");
+            throw new Error(
+                data.error?.message || "API Error"
+            );
         }
 
-        document.getElementById("result").value =
-          data.candidates[0].content.parts[0].text;
+        const text =
+            data.candidates?.[0]?.content?.parts
+            ?.map(part => part.text || "")
+            .join("");
 
-        status.innerText = "Recap ထုတ်လုပ်ပြီးပါပြီ။";
+        if (!text) {
+            throw new Error("AI မှ စာသားပြန်မရရှိပါ။");
+        }
+
+        result.value = text;
+
+        if (mode === "review") {
+            status.innerText =
+                "Recap ပြီးပါပြီ။ Script ကို စစ်ဆေးပြင်ဆင်နိုင်ပါပြီ။";
+        } else {
+            status.innerText =
+                "Recap Script ထုတ်လုပ်ပြီးပါပြီ။";
+        }
 
     } catch (error) {
+
         status.innerText = "Error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+
     }
 }
 
 function copyText() {
+
     const result = document.getElementById("result");
+
     result.select();
     document.execCommand("copy");
+
+    document.getElementById("status").innerText =
+        "စာသား Copy ကူးပြီးပါပြီ။";
 }
+
 </script>
 
 </body>
-  </html>
+</html>
