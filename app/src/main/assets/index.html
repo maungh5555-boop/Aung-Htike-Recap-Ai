@@ -95,15 +95,16 @@ placeholder="Gemini API Key ထည့်ပါ">
 <h3>Video Upload</h3>
 <input id="videoFile" type="file" accept="video/*">
 
+<
 <video id="preview" controls></video>
+
 <p id="videoInfo" class="info">
 Video မရွေးရသေးပါ။
-    
+</p>
+
 <button id="analyzeBtn" onclick="analyzeVideo()">
 Video ကို AI နဲ့ ခွဲခြမ်းစိတ်ဖြာမယ်
 </button>
-
-</p>
 
 <h3>Processing Mode</h3>
 
@@ -248,7 +249,7 @@ async function analyzeVideo() {
         const uploaded = await fetch(uploadUrl, {
             method: "POST",
             headers: {
-                "Content-Length": String(file.size),
+            
                 "X-Goog-Upload-Offset": "0",
                 "X-Goog-Upload-Command": "upload, finalize"
             },
