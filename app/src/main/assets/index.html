@@ -95,7 +95,6 @@ placeholder="Gemini API Key ထည့်ပါ">
 <h3>Video Upload</h3>
 <input id="videoFile" type="file" accept="video/*">
 
-<
 <video id="preview" controls></video>
 
 <p id="videoInfo" class="info">
@@ -359,10 +358,22 @@ async function analyzeVideo() {
         result.value = recap;
         status.innerText = "Video Analysis နဲ့ မြန်မာ Recap အောင်မြင်ပါပြီ။";
 
-    } catch (error) {
-        status.innerText = "Error: " + error.message;
+        } catch (error) {
+
+        console.error("Video Analysis Error:", error);
+
+        status.style.color = "#ff7777";
+
+        status.innerText =
+            "Video ခွဲခြမ်းစိတ်ဖြာမှု မအောင်မြင်ပါ။\n" +
+            "အကြောင်းရင်း: " +
+            (error.message || String(error));
+
     } finally {
+
         btn.disabled = false;
+
+}
     }
 }
 
