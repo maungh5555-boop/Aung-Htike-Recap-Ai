@@ -48,6 +48,7 @@ button {
     background: #914dff;
     color: white;
     font-weight: bold;
+    cursor: pointer;
 }
 
 button:disabled {
@@ -84,6 +85,10 @@ audio {
     border-radius: 10px;
     margin-top: 10px;
 }
+
+.mode input {
+    width: auto;
+}
 </style>
 </head>
 
@@ -115,8 +120,7 @@ Video ကို AI နဲ့ ခွဲခြမ်းစိတ်ဖြာမယ
 
 <div class="mode">
 <label>
-<input type="radio" name="mode"
-value="auto" checked style="width:auto">
+<input type="radio" name="mode" value="auto" checked>
 One-Click Auto
 </label>
 <p class="info">အဆင့်ဆင့် အလိုအလျောက် ဆက်လုပ်ရန်</p>
@@ -124,8 +128,7 @@ One-Click Auto
 
 <div class="mode">
 <label>
-<input type="radio" name="mode"
-value="review" style="width:auto">
+<input type="radio" name="mode" value="review">
 Script Review
 </label>
 <p class="info">Script ကို စစ်ဆေးပြီးမှ ဆက်လုပ်ရန်</p>
@@ -147,7 +150,7 @@ placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လ�
 
 <button onclick="copyText()">စာသား Copy ကူးမယ်</button>
 
-<!-- VOICE SECTION -->
+<hr>
 
 <h3>မြန်မာ AI အသံထုတ်လုပ်ရေး</h3>
 
@@ -161,10 +164,11 @@ placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လ�
 
 <label>အသံ Speed</label>
 <select id="voiceSpeed">
-    <option value="slow">နှေးနှေး - 0.8x</option>
-    <option value="normal" selected>ပုံမှန် - 1.0x</option>
-    <option value="fast">မြန်မြန် - 1.2x</option>
+    <option value="slow">နှေးနှေး</option>
+    <option value="normal" selected>ပုံမှန်</option>
+    <option value="fast">မြန်မြန်</option>
 </select>
+
 <label>အသံပုံစံ</label>
 <select id="voiceStyle">
     <option value="natural">သဘာဝကျသော ဇာတ်ကြောင်းပြောသံ</option>
@@ -180,7 +184,7 @@ placeholder="Recap စာသား ဒီနေရာမှာ ပေါ်လ�
 
 <button id="downloadVoice" onclick="downloadVoice()"
 style="display:none;">
-WAV အသံဖိုင် သိမ်းမယ်
+အသံဖိုင် သိမ်းမယ်
 </button>
 
 </div>
@@ -227,8 +231,7 @@ videoInput.addEventListener("change", function() {
     };
 
     preview.onerror = function() {
-        videoInfo.innerText =
-            "ဒီ Video ကို Preview မပြနိုင်ပါ။";
+        videoInfo.innerText = "ဒီ Video ကို Preview မပြနိုင်ပါ။";
     };
 
 });
@@ -255,6 +258,7 @@ async function analyzeVideo() {
     }
 
     btn.disabled = true;
+    status.style.color = "#9ee7ad";
 
     try {
 
@@ -391,9 +395,7 @@ async function analyzeVideo() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.error?.message || "Gemini API Error"
-            );
+            throw new Error(data.error?.message || "Gemini API Error");
         }
 
         const recap = data.candidates?.[0]?.content?.parts
@@ -410,7 +412,6 @@ async function analyzeVideo() {
     } catch (error) {
 
         console.error("Video Analysis Error:", error);
-
         status.style.color = "#ff7777";
         status.innerText =
             "Video ခွဲခြမ်းစိတ်ဖြာမှု မအောင်မြင်ပါ။\n" +
@@ -444,6 +445,7 @@ async function generate() {
     ).value;
 
     button.disabled = true;
+    status.style.color = "#9ee7ad";
     status.innerText = "AI က Recap ရေးပေးနေပါတယ်...";
 
     try {
@@ -476,9 +478,7 @@ async function generate() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.error?.message || "API Error"
-            );
+            throw new Error(data.error?.message || "API Error");
         }
 
         const recap = data.candidates?.[0]?.content?.parts
@@ -497,6 +497,7 @@ async function generate() {
 
     } catch (error) {
 
+        status.style.color = "#ff7777";
         status.innerText = "Error: " + error.message;
 
     } finally {
@@ -531,9 +532,8 @@ async function generateVoice() {
     const key = document.getElementById("api").value.trim();
     const text = document.getElementById("result").value.trim();
     const voice = document.getElementById("voiceSelect").value;
-const style = document.getElementById("voiceStyle").value;
-const speed = document.getElementById("voiceSpeed").value;
     const style = document.getElementById("voiceStyle").value;
+    const speed = document.getElementById("voiceSpeed").value;
 
     const btn = document.getElementById("voiceBtn");
     const status = document.getElementById("status");
@@ -548,23 +548,17 @@ const speed = document.getElementById("voiceSpeed").value;
     btn.disabled = true;
     downloadBtn.style.display = "none";
     player.style.display = "none";
-
+    status.style.color = "#9ee7ad";
     status.innerText = "AI က မြန်မာအသံ ထုတ်လုပ်နေပါတယ်...";
 
     try {
 
         const styles = {
-            natural:
-                "သဘာဝကျပြီး ရှင်းလင်းသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။",
-
-            dramatic:
-                "စိတ်လှုပ်ရှားဖွယ်၊ ဇာတ်လမ်းဆန်ပြီး ခံစားချက်ပါသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။",
-
-            calm:
-                "အေးဆေးနူးညံ့ပြီး ရှင်းလင်းသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။"
+            natural: "သဘာဝကျပြီး ရှင်းလင်းသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။",
+            dramatic: "စိတ်လှုပ်ရှားဖွယ်၊ ဇာတ်လမ်းဆန်ပြီး ခံစားချက်ပါသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။",
+            calm: "အေးဆေးနူးညံ့ပြီး ရှင်းလင်းသော မြန်မာဇာတ်ကြောင်းပြောသံဖြင့် ဖတ်ပါ။"
         };
 
-        const voicePrompt = `
         const speedInstructions = {
             slow: "စကားလုံးတိုင်းကို ဖြည်းဖြည်းနှင့် ရှင်းလင်းစွာ ဖတ်ပါ။",
             normal: "ပုံမှန်သဘာဝကျသော အမြန်နှုန်းဖြင့် ဖတ်ပါ။",
@@ -623,9 +617,7 @@ ${text}
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.error?.message || "TTS API Error"
-            );
+            throw new Error(data.error?.message || "TTS API Error");
         }
 
         const audioPart = data.candidates?.[0]?.content?.parts
@@ -662,7 +654,7 @@ ${text}
     } catch (error) {
 
         console.error("Voice Error:", error);
-
+        status.style.color = "#ff7777";
         status.innerText = "Voice Error: " + error.message;
 
     } finally {
@@ -686,6 +678,7 @@ function downloadVoice() {
     const link = document.createElement("a");
     link.href = generatedAudioURL;
     link.download = "AUNG_HTIKE_RECAP_VOICE.wav";
+
     document.body.appendChild(link);
     link.click();
     link.remove();
