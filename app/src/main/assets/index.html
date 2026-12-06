@@ -80,12 +80,46 @@ button:disabled {
     opacity: .5;
 }
 
-video {
+/* VIDEO PREVIEW */
+
+.preview-frame {
     width: 100%;
-    margin-top: 12px;
-    border-radius: 10px;
+    max-width: 100%;
+    margin: 14px auto 0;
+    background: #000;
+    border: 2px solid #7050a8;
+    border-radius: 12px;
+    overflow: hidden;
     display: none;
-    background: black;
+    position: relative;
+}
+
+.preview-frame video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    margin: 0;
+    background: #000;
+    object-fit: cover;
+}
+
+/* RATIO CONTROLS */
+
+.ratio-controls {
+    background: #343456;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+.ratio-controls label {
+    display: block;
+    margin-top: 12px;
+    color: #e1d5ff;
+}
+
+.ratio-controls select {
+    margin-bottom: 8px;
 }
 
 audio {
@@ -125,7 +159,6 @@ hr {
 .section-title {
     color: #bd8cff;
 }
-
 </style>
 </head>
 
@@ -154,7 +187,37 @@ placeholder="Gemini API Key ထည့်ပါ">
     accept="video/*"
 >
 
-<video id="preview" controls playsinline></video>
+<!-- VIDEO RATIO CONTROLS -->
+
+<div class="ratio-controls">
+
+    <h3>VIDEO RATIO</h3>
+
+    <label>ဆိုက်အချိုး ရွေးချယ်ပါ</label>
+
+    <select id="aspectRatio">
+        <option value="9:16">9:16 - TikTok / Reels</option>
+        <option value="16:9">16:9 - YouTube</option>
+        <option value="1:1">1:1 - Facebook</option>
+    </select>
+
+    <label>Video ပြသပုံ</label>
+
+    <select id="fitMode">
+        <option value="cover">Crop - ဘောင်ပြည့်</option>
+        <option value="contain">Fit - Video အပြည့်</option>
+    </select>
+
+    <p class="info">
+        Ratio ပြောင်းလဲမှုကို အောက်ပါ Preview မှာ ကြည့်နိုင်ပါတယ်။
+        ဒီအဆင့်မှာ Preview ကိုသာ ပြောင်းလဲပေးပါတယ်။
+    </p>
+
+</div>
+
+<div id="previewFrame" class="preview-frame">
+    <video id="preview" controls playsinline></video>
+</div>
 
 <p id="videoInfo" class="info">
 Video မရွေးရသေးပါ။
@@ -253,8 +316,61 @@ style="display:none;">
 const videoInput = document.getElementById("videoFile");
 const preview = document.getElementById("preview");
 const videoInfo = document.getElementById("videoInfo");
+const previewFrame = document.getElementById("previewFrame");
+
+const aspectRatioSelect = document.getElementById("aspectRatio");
+const fitModeSelect = document.getElementById("fitMode");
 
 let selectedVideoURL = null;
+
+
+// ======================================
+// VIDEO RATIO PREVIEW SYSTEM
+// ======================================
+
+function updateVideoPreview() {
+
+    const ratio = aspectRatioSelect.value.split(":");
+
+    const ratioWidth = Number(ratio[0]);
+    const ratioHeight = Number(ratio[1]);
+
+    const availableWidth = previewFrame.parentElement.clientWidth;
+    const maxHeight = window.innerHeight * 0.7;
+
+    const frameWidth = Math.min(
+        availableWidth,
+        maxHeight * ratioWidth / ratioHeight
+    );
+
+    previewFrame.style.width = frameWidth + "px";
+
+    previewFrame.style.aspectRatio =
+        ratioWidth + " / " + ratioHeight;
+
+    preview.style.objectFit = fitModeSelect.value;
+}
+
+
+aspectRatioSelect.addEventListener(
+    "change",
+    updateVideoPreview
+);
+
+fitModeSelect.addEventListener(
+    "change",
+    updateVideoPreview
+);
+
+window.addEventListener(
+    "resize",
+    updateVideoPreview
+);
+
+
+// ======================================
+// VIDEO FILE SELECTION
+// ======================================
 
 videoInput.addEventListener("change", function() {
 
@@ -262,6 +378,7 @@ videoInput.addEventListener("change", function() {
 
     if (!file) {
         videoInfo.innerText = "Video မရွေးရသေးပါ။";
+        previewFrame.style.display = "none";
         return;
     }
 
@@ -273,7 +390,10 @@ videoInput.addEventListener("change", function() {
     selectedVideoURL = URL.createObjectURL(file);
 
     preview.src = selectedVideoURL;
-    preview.style.display = "block";
+
+    previewFrame.style.display = "block";
+
+    updateVideoPreview();
 
     videoInfo.innerText =
         "ရွေးချယ်ထားသောဖိုင်: " + file.name +
