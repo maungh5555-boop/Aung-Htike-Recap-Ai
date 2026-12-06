@@ -631,41 +631,493 @@ ${text}
         const bytes = new Uint8Array(binary.length);
 
         for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
+
+// ==========================================
+// PROFESSIONAL LONG RECAP VOICE STUDIO
+// ==========================================
+
+let generatedAudioURL = null;
+let generatedWavBlob = null;
+let generatedMp3Blob = null;
+
+const TTS_MODEL = "gemini-3.8-flash-tts";
+const TTS_SAMPLE_RATE = 24000;
+
+// Split text at sentence boundaries
+function splitMyanmarText(text, maxLength = 1200) {
+    const sentences = text.match(/[^။!?]+[။!?]?/g) || [text];
+    const chunks = [];
+    let current = "";
+
+    for (let sentence of sentences) {
+        sentence = sentence.trim();
+        if (!sentence) continue;
+
+        if ((current + sentence).length > maxLength && current) {
+            chunks.push(current.trim());
+            current = "";
         }
 
-        const blob = new Blob(
-            [bytes],
-            { type: audioPart.inlineData.mimeType || "audio/wav" }
+        while (sentence.length > maxLength) {
+            let cut = sentence.lastIndexOf(" ", maxLength);
+
+            if (cut < maxLength * 0.5) {
+                cut = maxLength;
+            }
+
+            chunks.push(sentence.slice(0, cut).trim());
+            sentence = sentence.slice(cut).trim();
+        }
+
+        current += sentence + " ";
+    }
+
+    if (current.trim()) chunks.push(current.trim());
+
+    return chunks;
+}
+
+
+// Convert base64 to bytes
+function base64ToBytes(base64) {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    return bytes;
+}
+
+
+// Read WAV data chunk
+function extractWavPcm(bytes) {
+    const view = new DataView(
+        bytes.buffer,
+        bytes.byteOffset,
+        bytes.byteLength
+    );
+
+    if (
+        bytes.length < 44 ||
+        String.fromCharCode(...bytes.slice(0, 4)) !== "RIFF" ||
+        String.fromCharCode(...bytes.slice(8, 12)) !== "WAVE"
+    ) {
+        throw new Error("API က WAV ဖိုင်အပြည့်အစုံ မပေးပါ။");
+    }
+
+    let offset = 12;
+
+    while (offset + 8 <= bytes.length) {
+        const id = String.fromCharCode(
+            bytes[offset],
+            bytes[offset + 1],
+            bytes[offset + 2],
+            bytes[offset + 3]
         );
 
-        if (generatedAudioURL) {
-            URL.revokeObjectURL(generatedAudioURL);
+        const size = view.getUint32(offset + 4, true);
+
+        if (id === "data") {
+            return bytes.slice(offset + 8, offset + 8 + size);
         }
 
-        generatedAudioURL = URL.createObjectURL(blob);
+        offset += 8 + size + (size % 2);
+    }
+
+    throw new Error("WAV PCM Data မတွေ့ပါ။");
+}
+
+
+// Build final WAV
+function createWav(pcmParts) {
+    const totalLength = pcmParts.reduce(
+        (sum, part) => sum + part.length,
+        0
+    );
+
+    const output = new Uint8Array(44 + totalLength);
+    const view = new DataView(output.buffer);
+
+    function writeText(offset, value) {
+        for (let i = 0; i < value.length; i++) {
+            output[offset + i] = value.charCodeAt(i);
+        }
+    }
+
+    writeText(0, "RIFF");
+    view.setUint32(4, 36 + totalLength, true);
+    writeText(8, "WAVE");
+    writeText(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, TTS_SAMPLE_RATE, true);
+    view.setUint32(28, TTS_SAMPLE_RATE * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeText(36, "data");
+    view.setUint32(40, totalLength, true);
+
+    let position = 44;
+
+    for (const part of pcmParts) {
+        output.set(part, position);
+        position += part.length;
+    }
+
+    return new Blob([output], { type: "audio/wav" });
+}
+
+
+// Convert WAV to MP3 using lamejs
+function convertWavToMp3(wavBlob) {
+    return new Promise((resolve, reject) => {
+        try {
+            if (!window.lamejs) {
+                reject(new Error("MP3 Encoder မရရှိပါ။ Internet စစ်ပါ။"));
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function () {
+                try {
+                    const buffer = reader.result;
+                    const view = new DataView(buffer);
+
+                    let dataOffset = 12;
+                    let pcmOffset = -1;
+                    let pcmLength = 0;
+
+                    while (dataOffset + 8 <= buffer.byteLength) {
+                        const id = String.fromCharCode(
+                            view.getUint8(dataOffset),
+                            view.getUint8(dataOffset + 1),
+                            view.getUint8(dataOffset + 2),
+                            view.getUint8(dataOffset + 3)
+                        );
+
+                        const size = view.getUint32(dataOffset + 4, true);
+
+                        if (id === "data") {
+                            pcmOffset = dataOffset + 8;
+                            pcmLength = size;
+                            break;
+                        }
+
+                        dataOffset += 8 + size + (size % 2);
+                    }
+
+                    if (pcmOffset < 0) {
+                        throw new Error("WAV Data မတွေ့ပါ။");
+                    }
+
+                    const pcm = new Int16Array(
+                        buffer.slice(pcmOffset, pcmOffset + pcmLength)
+                    );
+
+                    const encoder = new lamejs.Mp3Encoder(
+                        1,
+                        TTS_SAMPLE_RATE,
+                        128
+                    );
+
+                    const mp3Parts = [];
+                    const blockSize = 1152;
+
+                    for (let i = 0; i < pcm.length; i += blockSize) {
+                        const block = pcm.subarray(
+                            i,
+                            Math.min(i + blockSize, pcm.length)
+                        );
+
+                        const encoded = encoder.encodeBuffer(block);
+
+                        if (encoded.length) {
+                            mp3Parts.push(new Uint8Array(encoded));
+                        }
+                    }
+
+                    const end = encoder.flush();
+
+                    if (end.length) {
+                        mp3Parts.push(new Uint8Array(end));
+                    }
+
+                    resolve(
+                        new Blob(mp3Parts, { type: "audio/mpeg" })
+                    );
+
+                } catch (error) {
+                    reject(error);
+                }
+            };
+
+            reader.onerror = () => reject(
+                new Error("WAV ဖိုင်ဖတ်မရပါ။")
+            );
+
+            reader.readAsArrayBuffer(wavBlob);
+
+        } catch (error) {
+            reject(error);
+        }
+    });
+}
+
+
+// Generate one voice chunk
+async function requestVoiceChunk(
+    key,
+    text,
+    voice,
+    style,
+    speed
+) {
+    const styles = {
+        natural: "သဘာဝကျပြီး ရှင်းလင်းသော မြန်မာဇာတ်ကြောင်းပြောသံ",
+        dramatic: "ခံစားချက်ပြင်းထန်ပြီး ဇာတ်လမ်းဆန်သော မြန်မာအသံ",
+        calm: "အေးဆေးနူးညံ့သော မြန်မာဇာတ်ကြောင်းပြောသံ"
+    };
+
+    const speeds = {
+        slow: "ဖြည်းဖြည်းနှင့် ရှင်းလင်းစွာ",
+        normal: "ပုံမှန်သဘာဝကျသော အမြန်နှုန်းဖြင့်",
+        fast: "အနည်းငယ်မြန်ဆန်စွာ"
+    };
+
+    const prompt = `
+မြန်မာဘာသာဖြင့်သာ ပြောပါ။
+အောက်ပါစာသားကိုသာ တိတိကျကျ ဖတ်ပါ။
+စာသားကို ချန်မထားပါနှင့်။
+အပိုစကား မထည့်ပါနှင့်။
+${styles[style]} ဖြင့် ဖတ်ပါ။
+${speeds[speed]} ဖတ်ပါ။
+
+${text}
+`;
+
+    const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+        TTS_MODEL +
+        ":generateContent?key=" +
+        encodeURIComponent(key),
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: {
+                                voiceName: voice
+                            }
+                        }
+                    }
+                }
+            })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.error?.message || "TTS API Error"
+        );
+    }
+
+    const audioPart = data.candidates?.[0]?.content?.parts
+        ?.find(part => part.inlineData?.data);
+
+    if (!audioPart) {
+        throw new Error("အသံဖိုင် မရရှိပါ။");
+    }
+
+    const mime = audioPart.inlineData.mimeType || "";
+
+    if (!mime.includes("wav")) {
+        throw new Error(
+            "လက်ရှိစနစ်က WAV အသံကို မျှော်လင့်ထားပါတယ်။ ရရှိသော Format: " + mime
+        );
+    }
+
+    const bytes = base64ToBytes(audioPart.inlineData.data);
+
+    return extractWavPcm(bytes);
+}
+
+
+// MAIN VOICE GENERATION
+async function generateVoice() {
+
+    const key = document.getElementById("api").value.trim();
+    const text = document.getElementById("result").value.trim();
+    const voice = document.getElementById("voiceSelect").value;
+    const style = document.getElementById("voiceStyle").value;
+    const speed = document.getElementById("voiceSpeed").value;
+
+    const btn = document.getElementById("voiceBtn");
+    const status = document.getElementById("status");
+    const player = document.getElementById("audioPlayer");
+    const downloadBtn = document.getElementById("downloadVoice");
+
+    if (!key || !text) {
+        status.innerText = "API Key နဲ့ Recap Script လိုအပ်ပါတယ်။";
+        return;
+    }
+
+    const chunks = splitMyanmarText(text);
+
+    if (!chunks.length) {
+        status.innerText = "ဖတ်ရန်စာသား မရှိပါ။";
+        return;
+    }
+
+    btn.disabled = true;
+    downloadBtn.style.display = "none";
+    player.style.display = "none";
+
+    if (generatedAudioURL) {
+        URL.revokeObjectURL(generatedAudioURL);
+        generatedAudioURL = null;
+    }
+
+    generatedWavBlob = null;
+    generatedMp3Blob = null;
+
+    const pcmParts = [];
+
+    try {
+        for (let i = 0; i < chunks.length; i++) {
+
+            status.style.color = "#9ee7ad";
+
+            status.innerText =
+                "အသံထုတ်လုပ်နေပါတယ်...\n" +
+                "အပိုင်း " + (i + 1) + " / " + chunks.length +
+                "\nပြီးစီးမှု: " +
+                Math.round(((i + 1) / chunks.length) * 100) + "%";
+
+            const pcm = await requestVoiceChunk(
+                key,
+                chunks[i],
+                voice,
+                style,
+                speed
+            );
+
+            pcmParts.push(pcm);
+
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+
+        status.innerText = "အသံအပိုင်းအားလုံးကို ပေါင်းစပ်နေပါတယ်...";
+
+        generatedWavBlob = createWav(pcmParts);
+
+        generatedAudioURL = URL.createObjectURL(
+            generatedWavBlob
+        );
 
         player.src = generatedAudioURL;
         player.style.display = "block";
-        downloadBtn.style.display = "block";
 
-        status.innerText = "အသံဖိုင် ထုတ်လုပ်ပြီးပါပြီ။ နားထောင်ကြည့်ပါ။";
+        downloadBtn.style.display = "block";
+        downloadBtn.innerText = "WAV / MP3 အသံဖိုင် သိမ်းမယ်";
+
+        status.innerText =
+            "အသံထုတ်လုပ်မှု အောင်မြင်ပါပြီ။\n" +
+            "စုစုပေါင်း အပိုင်း: " + chunks.length +
+            "\nWAV ဖိုင်ကို နားထောင်နိုင်ပါပြီ။";
 
     } catch (error) {
 
-        console.error("Voice Error:", error);
+        console.error("Voice Studio Error:", error);
+
         status.style.color = "#ff7777";
-        status.innerText = "Voice Error: " + error.message;
+
+        status.innerText =
+            "Voice Error: " + error.message +
+            "\nအသံထုတ်လုပ်မှု ရပ်တန့်သွားပါတယ်။";
 
     } finally {
-
         btn.disabled = false;
-
     }
 }
 
 
-// DOWNLOAD AUDIO
+// DOWNLOAD WAV OR MP3
+async function downloadVoice() {
+
+    const status = document.getElementById("status");
+
+    if (!generatedWavBlob) {
+        status.innerText = "အသံဖိုင် မရှိသေးပါ။";
+        return;
+    }
+
+    try {
+        const format = prompt(
+            "အသံဖိုင် Format ရွေးပါ။\nWAV သို့မဟုတ် MP3",
+            "WAV"
+        );
+
+        if (!format) return;
+
+        let blob;
+        let filename;
+
+        if (format.trim().toUpperCase() === "MP3") {
+
+            status.innerText = "MP3 ပြောင်းနေပါတယ်...";
+
+            if (!generatedMp3Blob) {
+                generatedMp3Blob = await convertWavToMp3(
+                    generatedWavBlob
+                );
+            }
+
+            blob = generatedMp3Blob;
+            filename = "AUNG_HTIKE_RECAP_VOICE.mp3";
+
+        } else if (format.trim().toUpperCase() === "WAV") {
+
+            blob = generatedWavBlob;
+            filename = "AUNG_HTIKE_RECAP_VOICE.wav";
+
+        } else {
+            status.innerText = "WAV သို့မဟုတ် MP3 ကိုသာ ရွေးပါ။";
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = filename;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+        status.innerText = filename + " သိမ်းဆည်းရန် စတင်ပါပြီ။";
+
+    } catch (error) {
+        status.innerText = "Download Error: " + error.message;
+    }
+}
+
 
 function downloadVoice() {
 
